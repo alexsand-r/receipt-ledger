@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Витрати — Мінімалістичний трекер з AI</title>
+    <!-- Підключення Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Підключення шрифту Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Іконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        graphite: '#111827',
+                        surface: '#F4F4F5',
+                        subtle: '#71717A',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Плавні анімації та приховування скролбару для мобільного вигляду */
+        body {
+            background-color: #E4E4E7;
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6 text-zinc-900">
+
+    <!-- Головний мобільний контейнер (440px на десктопі) -->
+    <div id="app-container" class="w-full max-w-[440px] bg-white min-h-screen sm:min-h-[820px] sm:rounded-[32px] sm:shadow-2xl sm:border sm:border-zinc-200/80 flex flex-col relative overflow-hidden">
+        
+        <!-- ЕКРАН АВТОРИЗАЦІЇ (Прихований за замовчуванням) -->
+        <div id="auth-screen" class="hidden flex-1 flex flex-col justify-between p-8 bg-white z-30 animate-fade-in">
+            <div class="mt-12">
+                <div class="w-12 h-12 bg-zinc-900 rounded-2xl flex items-center justify-center text-white mb-6 shadow-sm">
+                    <i data-lucide="wallet" class="w-6 h-6"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight text-zinc-900">Облік витрат</h1>
+                <p class="text-sm text-zinc-500 mt-2 leading-relaxed">
+                    Мінімалістичний фінансовий трекер. Скануйте чеки через AI або додавайте витрати вручну за секунди.
+                </p>
+            </div>
+
+            <div class="space-y-4 mb-6">
+                <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/80">
+                    <label class="block text-xs font-medium text-zinc-500 mb-1">Тестовий акаунт</label>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-full bg-zinc-900 text-white flex items-center justify-center font-semibold text-sm">ОМ</div>
+                            <div>
+                                <div class="text-sm font-semibold text-zinc-900">Олексій Мельник</div>
+                                <div class="text-xs text-zinc-500">oleksiy@example.com</div>
+                            </div>
+                        </div>
+                        <span class="text-xs px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">Активний</span>
+                    </div>
+                </div>
+
+                <button onclick="login()" class="w-full py-3.5 px-4 bg-zinc-900 hover:bg-zinc-800 active:scale-[0.99] transition-all text-white font-medium rounded-2xl text-sm flex items-center justify-center gap-2 shadow-sm">
+                    <span>Увійти в акаунт</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ОСНОВНИЙ ІНТЕРФЕЙС ЗАСТОСУНКУ -->
+        <div id="main-screen" class="flex-1 flex flex-col h-full">
+            
+            <!-- Верхня панель (Header) -->
+            <header class="px-5 pt-5 pb-3 flex items-center justify-between bg-white sticky top-0 z-10">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="logout()" title="Вийти з акаунту" class="w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 transition-colors flex items-center justify-center text-xs font-bold text-zinc-800">
+                        ОМ
+                    </button>
+                    <div>
+                        <div class="text-xs text-zinc-400 font-medium">Особистий бюджет</div>
+                        <div class="text-sm font-semibold text-zinc-900 flex items-center gap-1">
+                            <span>Олексій</span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Вибір періоду та валюти -->
+                <div class="flex items-center gap-1.5">
+                    <select id="period-select" onchange="renderApp()" class="bg-zinc-100 hover:bg-zinc-200/70 transition-colors text-xs font-medium text-zinc-800 rounded-xl px-2.5 py-2 outline-none cursor-pointer">
+                        <option value="2026-12">Грудень 2026</option>
+                        <option value="2026-11">Листопад 2026</option>
+                    </select>
+                    <select id="currency-select" onchange="renderApp()" class="bg-zinc-100 hover:bg-zinc-200/70 transition-colors text-xs font-semibold text-zinc-900 rounded-xl px-2.5 py-2 outline-none cursor-pointer">
+                        <option value="UAH">UAH</option>
+                        <option value="USD">USD</option>
+                        <option value="EUR">EUR</option>
+                    </select>
+                </div>
+            </header>
+
+            <!-- Прокручувана область контенту -->
+            <main class="flex-1 overflow-y-auto no-scrollbar px-5 pb-28 space-y-6">
+                
+                <!-- Картка загальної суми -->
+                <section class="pt-2">
+                    <div class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Витрачено за період</div>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span id="total-amount" class="text-4xl font-bold tracking-tight text-zinc-900">0.00</span>
+                        <span id="total-currency" class="text-lg font-semibold text-zinc-400">UAH</span>
+                    </div>
+                    <div class="text-xs text-zinc-500 mt-1 flex items-center gap-1.5">
+                        <span id="transactions-count">0 записів</span>
+                        <span>•</span>
+                        <span id="currency-note">Конвертовано за курсом НБУ</span>
+                    </div>
+                </section>
+
+                <!-- Розбивка по категоріях -->
+                <section class="bg-zinc-50/90 border border-zinc-200/70 rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Категорії витрат</h2>
+                        <span id="top-category-badge" class="text-[11px] font-medium text-zinc-600 bg-white px-2 py-0.5 rounded-md border border-zinc-200/60">Топ: —</span>
+                    </div>
+
+                    <!-- Сегментований прогрес-бар -->
+                    <div id="category-bar" class="w-full h-2.5 bg-zinc-200 rounded-full overflow-hidden flex gap-0.5 mb-4">
+                        <!-- Заповнюється через JS -->
+                    </div>
+
+                    <!-- Список категорій -->
+                    <div id="category-list" class="space-y-2.5">
+                        <!-- Заповнюється через JS -->
+                    </div>
+                </section>
+
+                <!-- Історія останніх витрат -->
+                <section>
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Останні витрати</h2>
+                        <span class="text-[11px] text-zinc-400">Натисніть для правки</span>
+                    </div>
+
+                    <div id="expenses-list" class="space-y-2">
+                        <!-- Заповнюється через JS -->
+                    </div>
+                </section>
+
+            </main>
+
+            <!-- Нижня панель дій (Sticky Footer) -->
+            <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-white via-white to-white/80 backdrop-blur-sm border-t border-zinc-100 flex gap-2.5 z-20">
+                <button onclick="openModal('ai')" class="flex-1 py-3.5 px-4 bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] transition-all text-white rounded-2xl font-medium text-sm flex items-center justify-center gap-2 shadow-sm">
+                    <i data-lucide="scan-line" class="w-4 h-4 text-emerald-400"></i>
+                    <span>Скан чека AI</span>
+                </button>
+                <button onclick="openModal('manual')" class="py-3.5 px-4 bg-zinc-100 hover:bg-zinc-200/80 active:scale-[0.98] transition-all text-zinc-900 rounded-2xl font-medium text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Вручну</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- МОДАЛЬНЕ ВІКНО / НИЖНЯ ШТОРКА (Додавання, AI-скан, Редагування) -->
+        <div id="modal-backdrop" class="hidden fixed inset-0 sm:absolute bg-zinc-900/40 backdrop-blur-[2px] z-40 flex items-end sm:items-end justify-center animate-fade-in" onclick="closeModalOnBackdrop(event)">
+            <div id="modal-sheet" class="w-full bg-white rounded-t-[28px] p-5 pb-7 shadow-2xl border-t border-zinc-200 animate-slide-up max-h-[90vh] overflow-y-auto no-scrollbar">
+                
+                <!-- Індикатор шторки -->
+                <div class="w-10 h-1 bg-zinc-300 rounded-full mx-auto mb-4"></div>
+
+                <!-- Заголовок модального вікна -->
+                <div class="flex items-center justify-between mb-4">
+                    <h3 id="modal-title" class="text-base font-bold text-zinc-900">Нова витрата</h3>
+                    <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-500">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- КРОК 1 (AI): Завантаження фото чека -->
+                <div id="ai-upload-step" class="hidden space-y-4">
+                    <label class="block border-2 border-dashed border-zinc-300 hover:border-zinc-900 transition-colors rounded-2xl p-6 text-center cursor-pointer bg-zinc-50/50">
+                        <input type="file" id="receipt-file-input" accept="image/*" class="hidden" onchange="handleReceiptUpload(event)">
+                        <div class="w-12 h-12 rounded-2xl bg-white border border-zinc-200 shadow-sm flex items-center justify-center mx-auto mb-3 text-zinc-800">
+                            <i data-lucide="camera" class="w-6 h-6"></i>
+                        </div>
+                        <div class="text-sm font-semibold text-zinc-900">Оберіть або сфотографуйте чек</div>
+                        <div class="text-xs text-zinc-500 mt-1">JPG, PNG або HEIC. Автоматичне стиснення у браузері</div>
+                    </label>
+
+                    <div class="relative flex py-1 items-center">
+                        <div class="flex-grow border-t border-zinc-200"></div>
+                        <span class="flex-shrink mx-3 text-xs text-zinc-400">або швидкий тест</span>
+                        <div class="flex-grow border-t border-zinc-200"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="simulateReceiptProcess(false)" class="py-3 px-3 bg-zinc-100 hover:bg-zinc-200/80 rounded-xl text-xs font-medium text-zinc-800 flex items-center justify-center gap-1.5 transition-colors">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>Тест: Чек Сільпо</span>
+                        </button>
+                        <button onclick="simulateReceiptProcess(true)" class="py-3 px-3 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/60 rounded-xl text-xs font-medium text-amber-800 flex items-center justify-center gap-1.5 transition-colors">
+                            <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600"></i>
+                            <span>Зімітувати помилку AI</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- КРОК 2 (AI): Прогрес стиснення та аналізу -->
+                <div id="ai-processing-step" class="hidden py-8 text-center space-y-4">
+                    <div class="w-12 h-12 border-4 border-zinc-200 border-t-zinc-900 rounded-full animate-spin mx-auto"></div>
+                    <div>
+                        <div id="ai-status-title" class="text-sm font-semibold text-zinc-900">Стиснення фото 4.2 МБ -> 310 КБ...</div>
+                        <div id="ai-status-sub" class="text-xs text-zinc-500 mt-1">Оптимізація зображення перед відправкою на сервер</div>
+                    </div>
+                    <!-- Прогрес бар -->
+                    <div class="w-48 h-1.5 bg-zinc-100 rounded-full mx-auto overflow-hidden">
+                        <div id="ai-progress-bar" class="h-full bg-zinc-900 transition-all duration-500 w-1/3"></div>
+                    </div>
+                </div>
+
+                <!-- КРОК 3: Форма перевірки AI / Ручного введення / Редагування -->
+                <form id="expense-form" onsubmit="saveExpense(event)" class="hidden space-y-3.5">
+                    
+                    <!-- Повідомлення від AI (якщо режим перевірки) -->
+                    <div id="ai-banner" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+                        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div id="ai-banner-text">
+                            AI розпізнав чек. Перевірте підсвічене поле перед збереженням.
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="edit-id">
+                    <input type="hidden" id="entry-source" value="manual">
+
+                    <!-- Сума та Валюта -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <div class="col-span-2">
+                            <label class="block text-xs font-medium text-zinc-500 mb-1">Сума витрати</label>
+                            <input type="number" step="0.01" min="0.01" id="input-amount" required placeholder="0.00"
+                                class="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-base font-bold text-zinc-900 focus:bg-white focus:border-zinc-900 outline-none transition-colors">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-500 mb-1">Валюта</label>
+                            <select id="input-currency" class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm font-semibold text-zinc-900 focus:bg-white focus:border-zinc-900 outline-none">
+                                <option value="UAH">UAH</option>
+                                <option value="USD">USD</option>
+                                <option value="EUR">EUR</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Магазин / Де купували -->
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-500 mb-1">Де купували (Магазин / Сервіс)</label>
+                        <input type="text" id="input-merchant" required placeholder="Наприклад: Сільпо, АЗС ОККО..."
+                            class="w-full px-3.5 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm text-zinc-900 focus:bg-white focus:border-zinc-900 outline-none transition-colors">
+                    </div>
+
+                    <!-- Категорія та Дата -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div id="category-field-wrapper" class="rounded-xl transition-all">
+                            <label class="flex items-center justify-between text-xs font-medium text-zinc-500 mb-1">
+                                <span>Категорія</span>
+                                <span id="uncertain-badge" class="hidden text-[10px] font-semibold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">Перевірте</span>
+                            </label>
+                            <select id="input-category" class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm text-zinc-900 focus:bg-white focus:border-zinc-900 outline-none">
+                                <option value="Продукти">Продукти</option>
+                                <option value="Транспорт">Транспорт</option>
+                                <option value="Кафе та кава">Кафе та кава</option>
+                                <option value="Здоров'я">Здоров'я</option>
+                                <option value="Покупки">Покупки</option>
+                                <option value="Інше">Інше</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-500 mb-1">Дата</label>
+                            <input type="date" id="input-date" required
+                                class="w-full px-3 py-2.5 bg-zinc-50 border border-zinc-200 rounded-xl text-sm text-zinc-900 focus:bg-white focus:border-zinc-900 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Кнопки дій -->
+                    <div class="pt-3 flex items-center gap-2">
+                        <button type="button" id="delete-btn" onclick="deleteCurrentExpense()" class="hidden py-3 px-4 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-sm font-medium transition-colors">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <button type="submit" class="flex-1 py-3 px-4 bg-zinc-900 hover:bg-zinc-800 active:scale-[0.99] text-white rounded-xl text-sm font-medium transition-all shadow-sm">
+                            Зберегти запис
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- Сповіщення (Toast) -->
+        <div id="toast" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 bg-zinc-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 flex items-center gap-2 animate-fade-in">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-message">Збережено</span>
+        </div>
+
+    </div>
+
+    <script>
+        // --- КОНФІГУРАЦІЯ ТА ДОВІДНИКИ ---
+        const RATES_TO_UAH = {
+            UAH: 1,
+            USD: 41.5,
+            EUR: 45.0
+        };
+
+        const CATEGORIES_META = {
+            'Продукти': { color: '#10B981', bg: 'bg-emerald-500', icon: 'shopping-bag' },
+            'Транспорт': { color: '#3B82F6', bg: 'bg-blue-500', icon: 'car' },
+            'Кафе та кава': { color: '#F59E0B', bg: 'bg-amber-500', icon: 'coffee' },
+            'Здоров\'я': { color: '#EF4444', bg: 'bg-red-500', icon: 'heart-pulse' },
+            'Покупки': { color: '#8B5CF6', bg: 'bg-violet-500', icon: 'tag' },
+            'Інше': { color: '#71717A', bg: 'bg-zinc-500', icon: 'layers' }
+        };
+
+        // Початкові реалістичні витрати
+        let expenses = [
+            {
+                id: 'exp-1',
+                merchant: 'Сільпо',
+                amount: 1245.50,
+                currency: 'UAH',
+                category: 'Продукти',
+                date: '2026-12-12',
+                source: 'ai'
+            },
+            {
+                id: 'exp-2',
+                merchant: 'АЗС ОККО',
+                amount: 1850.00,
+                currency: 'UAH',
+                category: 'Транспорт',
+                date: '2026-12-10',
+                source: 'ai'
+            },
+            {
+                id: 'exp-3',
+                merchant: 'Ideal Coffee',
+                amount: 145.00,
+                currency: 'UAH',
+                category: 'Кафе та кава',
+                date: '2026-12-09',
+                source: 'manual'
+            },
+            {
+                id: 'exp-4',
+                merchant: 'Аптека Доброго Дня',
+                amount: 620.00,
+                currency: 'UAH',
+                category: 'Здоров\'я',
+                date: '2026-12-05',
+                source: 'ai'
+            },
+            {
+                id: 'exp-5',
+                merchant: 'App Store (iCloud+)',
+                amount: 2.99,
+                currency: 'USD',
+                category: 'Покупки',
+                date: '2026-12-01',
+                source: 'manual'
+            },
+            // Запис за попередній місяць для демонстрації фільтру періодів
+            {
+                id: 'exp-6',
+                merchant: 'Novus',
+                amount: 980.00,
+                currency: 'UAH',
+                category: 'Продукти',
+                date: '2026-11-24',
+                source: 'ai'
+            }
+        ];
+
+        // --- АВТОРИЗАЦІЯ ---
+        function login() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-screen').classList.remove('hidden');
+            showToast('Ви увійшли як Олексій Мельник');
+        }
+
+        function logout() {
+            document.getElementById('main-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+
+        // --- КОНВЕРТАЦІЯ ВАЛЮТ ТА ФОРМАТУВАННЯ ---
+        function convertAmount(amount, fromCurrency, toCurrency) {
+            const inUah = amount * (RATES_TO_UAH[fromCurrency] || 1);
+            return inUah / (RATES_TO_UAH[toCurrency] || 1);
+        }
+
+        function formatMoney(val) {
+            return val.toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatDateShort(dateStr) {
+            const months = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const day = parseInt(parts[2], 10);
+            const month = months[parseInt(parts[1], 10) - 1];
+            return `${day} ${month}`;
+        }
+
+        // --- РЕНДЕР ГОЛОВНОГО ЕКРАНУ ---
+        function renderApp() {
+            const selectedPeriod = document.getElementById('period-select').value;
+            const targetCurrency = document.getElementById('currency-select').value;
+
+            // Фільтруємо за обраним місяцем (YYYY-MM) та сортуємо від нових до старих
+            const filtered = expenses
+                .filter(item => item.date.startsWith(selectedPeriod))
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            // 1. Розрахунок загальної суми та сум по категоріях
+            let total = 0;
+            const categoryTotals = {};
+
+            filtered.forEach(item => {
+                const converted = convertAmount(item.amount, item.currency, targetCurrency);
+                total += converted;
+                categoryTotals[item.category] = (categoryTotals[item.category] || 0) + converted;
+            });
+
+            document.getElementById('total-amount').textContent = formatMoney(total);
+            document.getElementById('total-currency').textContent = targetCurrency;
+            document.getElementById('transactions-count').textContent = `${filtered.length} ${getNoun(filtered.length, 'запис', 'записи', 'записів')}`;
+
+            // 2. Рендер категорій (сортування від найбільшої)
+            const sortedCategories = Object.entries(categoryTotals)
+                .sort((a, b) => b[1] - a[1]);
+
+            const categoryBarEl = document.getElementById('category-bar');
+            const categoryListEl = document.getElementById('category-list');
+            const topBadgeEl = document.getElementById('top-category-badge');
+
+            categoryBarEl.innerHTML = '';
+            categoryListEl.innerHTML = '';
+
+            if (sortedCategories.length === 0) {
+                topBadgeEl.textContent = 'Немає даних';
+                categoryListEl.innerHTML = `<div class="text-xs text-zinc-400 text-center py-2">За цей період витрат ще немає</div>`;
+            } else {
+                topBadgeEl.textContent = `Топ: ${sortedCategories[0][0]}`;
+
+                sortedCategories.forEach(([catName, catAmount]) => {
+                    const percent = total > 0 ? Math.round((catAmount / total) * 100) : 0;
+                    const meta = CATEGORIES_META[catName] || CATEGORIES_META['Інше'];
+
+                    // Сегмент прогрес-бару
+                    const seg = document.createElement('div');
+                    seg.style.width = `${Math.max(percent, 4)}%`;
+                    seg.style.backgroundColor = meta.color;
+                    seg.className = 'h-full transition-all duration-300';
+                    categoryBarEl.appendChild(seg);
+
+                    // Рядок у списку категорій
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between text-xs';
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${meta.color}"></span>
+                            <span class="font-medium text-zinc-800">${catName}</span>
+                            <span class="text-zinc-400">${percent}%</span>
+                        </div>
+                        <div class="font-semibold text-zinc-900">${formatMoney(catAmount)} ${targetCurrency}</div>
+                    `;
+                    categoryListEl.appendChild(row);
+                });
+            }
+
+            // 3. Рендер списку витрат
+            const expensesListEl = document.getElementById('expenses-list');
+            expensesListEl.innerHTML = '';
+
+            if (filtered.length === 0) {
+                expensesListEl.innerHTML = `
+                    <div class="py-10 text-center border border-dashed border-zinc-200 rounded-2xl">
+                        <p class="text-sm font-medium text-zinc-500">Список витрат порожній</p>
+                        <p class="text-xs text-zinc-400 mt-1">Натисніть «Скан чека AI» або «Вручну» нижче</p>
+                    </div>
+                `;
+            } else {
+                filtered.forEach(item => {
+                    const meta = CATEGORIES_META[item.category] || CATEGORIES_META['Інше'];
+                    const isAi = item.source === 'ai';
+
+                    const card = document.createElement('div');
+                    card.onclick = () => openEditModal(item.id);
+                    card.className = 'group p-3.5 bg-white hover:bg-zinc-50 active:scale-[0.99] transition-all border border-zinc-200/80 rounded-2xl flex items-center justify-between cursor-pointer';
+                    card.innerHTML = `
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-zinc-100 flex items-center justify-center text-zinc-700 shrink-0">
+                                <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-sm font-semibold text-zinc-900 truncate">${escapeHtml(item.merchant)}</span>
+                                    ${isAi 
+                                        ? `<span class="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 shrink-0"><i data-lucide="sparkles" class="w-2.5 h-2.5"></i>Чек AI</span>`
+                                        : `<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-500 shrink-0">Вручну</span>`
+                                    }
+                                </div>
+                                <div class="text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5">
+                                    <span>${item.category}</span>
+                                    <span>•</span>
+                                    <span>${formatDateShort(item.date)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 ml-2">
+                            <div class="text-sm font-bold text-zinc-900">-${formatMoney(item.amount)}</div>
+                            <div class="text-[11px] font-medium text-zinc-400">${item.currency}</div>
+                        </div>
+                    `;
+                    expensesListEl.appendChild(card);
+                });
+            }
+
+            // Переініціалізація іконок Lucide
+            lucide.createIcons();
+        }
+
+        // --- МОДАЛЬНІ ВІКНА ТА СЦЕНАРІЇ ---
+        function resetModalViews() {
+            document.getElementById('ai-upload-step').classList.add('hidden');
+            document.getElementById('ai-processing-step').classList.add('hidden');
+            document.getElementById('expense-form').classList.add('hidden');
+            document.getElementById('ai-banner').classList.add('hidden');
+            document.getElementById('delete-btn').classList.add('hidden');
+            
+            // Скидання підсвітки невпевненого поля
+            const catWrapper = document.getElementById('category-field-wrapper');
+            catWrapper.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50/50', 'p-2');
+            document.getElementById('uncertain-badge').classList.add('hidden');
+        }
+
+        function openModal(mode) {
+            resetModalViews();
+            const backdrop = document.getElementById('modal-backdrop');
+            backdrop.classList.remove('hidden');
+
+            if (mode === 'ai') {
+                document.getElementById('modal-title').textContent = 'Розпізнавання чека AI';
+                document.getElementById('ai-upload-step').classList.remove('hidden');
+            } else {
+                document.getElementById('modal-title').textContent = 'Нова витрата вручну';
+                document.getElementById('expense-form').classList.remove('hidden');
+                document.getElementById('edit-id').value = '';
+                document.getElementById('entry-source').value = 'manual';
+                document.getElementById('input-amount').value = '';
+                document.getElementById('input-currency').value = document.getElementById('currency-select').value;
+                document.getElementById('input-merchant').value = '';
+                document.getElementById('input-category').value = 'Продукти';
+                document.getElementById('input-date').value = '2026-12-13';
+            }
+            lucide.createIcons();
+        }
+
+        function openEditModal(id) {
+            const item = expenses.find(e => e.id === id);
+            if (!item) return;
+
+            resetModalViews();
+            document.getElementById('modal-backdrop').classList.remove('hidden');
+            document.getElementById('modal-title').textContent = 'Редагування запису';
+            document.getElementById('expense-form').classList.remove('hidden');
+            document.getElementById('delete-btn').classList.remove('hidden');
+
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('entry-source').value = item.source;
+            document.getElementById('input-amount').value = item.amount;
+            document.getElementById('input-currency').value = item.currency;
+            document.getElementById('input-merchant').value = item.merchant;
+            document.getElementById('input-category').value = item.category;
+            document.getElementById('input-date').value = item.date;
+
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            document.getElementById('modal-backdrop').classList.add('hidden');
+            document.getElementById('receipt-file-input').value = '';
+        }
+
+        function closeModalOnBackdrop(e) {
+            if (e.target.id === 'modal-backdrop') {
+                closeModal();
+            }
+        }
+
+        // --- ІМІТАЦІЯ AI РОЗПІЗНАВАННЯ ЧЕКА ---
+        function handleReceiptUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const originalMb = (file.size / (1024 * 1024)).toFixed(1);
+            const displayMb = originalMb > 0.4 ? originalMb : '3.8';
+            simulateReceiptProcess(false, displayMb);
+        }
+
+        function simulateReceiptProcess(simulateError = false, fileSizeMb = '4.2') {
+            resetModalViews();
+            document.getElementById('ai-processing-step').classList.remove('hidden');
+            
+            const titleEl = document.getElementById('ai-status-title');
+            const subEl = document.getElementById('ai-status-sub');
+            const barEl = document.getElementById('ai-progress-bar');
+
+            // Етап 1: Стиснення фото на клієнті
+            titleEl.textContent = `Стиснення фото ${fileSizeMb} МБ -> 320 КБ...`;
+            subEl.textContent = 'Зменшення розміру у браузері для економії трафіку';
+            barEl.style.width = '35%';
+
+            // Етап 2: Відправка та аналіз AI
+            setTimeout(() => {
+                titleEl.textContent = 'AI аналізує чек...';
+                subEl.textContent = 'Витягуємо суму, дату, магазин та категорію';
+                barEl.style.width = '80%';
+            }, 850);
+
+            // Етап 3: Відкриття екрану перевірки перед збереженням
+            setTimeout(() => {
+                barEl.style.width = '100%';
+                resetModalViews();
+                document.getElementById('expense-form').classList.remove('hidden');
+                document.getElementById('edit-id').value = '';
+                document.getElementById('entry-source').value = 'ai';
+
+                const banner = document.getElementById('ai-banner');
+                const bannerText = document.getElementById('ai-banner-text');
+                banner.classList.remove('hidden');
+
+                if (simulateError) {
+                    // Сценарій збою / нечіткого фото (додаток не ламається, пропонує ручний ввід)
+                    document.getElementById('modal-title').textContent = 'Не вдалося розпізнати чек';
+                    banner.className = 'p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-start gap-2.5';
+                    bannerText.innerHTML = '<strong>Фото занадто розмите або пошкоджене.</strong> AI не зміг впевнено прочитати дані. Введіть суму та магазин вручну нижче.';
+                    
+                    document.getElementById('input-amount').value = '';
+                    document.getElementById('input-currency').value = 'UAH';
+                    document.getElementById('input-merchant').value = '';
+                    document.getElementById('input-category').value = 'Інше';
+                    document.getElementById('input-date').value = '2026-12-13';
+                } else {
+                    // Сценарій успішного розпізнавання з підсвічуванням невпевненого поля
+                    document.getElementById('modal-title').textContent = 'Перевірка даних чека';
+                    banner.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5';
+                    bannerText.innerHTML = 'AI заповнив поля з чека. <strong>Категорія визначена неточно</strong> — перевірте та натисніть «Зберегти».';
+
+                    // Підставлені AI дані
+                    const mockReceipts = [
+                        { merchant: 'Сільпо (ТРЦ Gulliver)', amount: 486.40, category: 'Покупки' },
+                        { merchant: 'WOG Cafe', amount: 215.00, category: 'Транспорт' }
+                    ];
+                    const sample = mockReceipts[Math.floor(Math.random() * mockReceipts.length)];
+
+                    document.getElementById('input-amount').value = sample.amount;
+                    document.getElementById('input-currency').value = 'UAH';
+                    document.getElementById('input-merchant').value = sample.merchant;
+                    document.getElementById('input-category').value = sample.category;
+                    document.getElementById('input-date').value = '2026-12-13';
+
+                    // Підсвічуємо невпевнене поле (Категорія)
+                    const catWrapper = document.getElementById('category-field-wrapper');
+                    catWrapper.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50/50', 'p-2');
+                    document.getElementById('uncertain-badge').classList.remove('hidden');
+                }
+                lucide.createIcons();
+            }, 1750);
+        }
+
+        // --- ЗБЕРЕЖЕННЯ ТА ВИДАЛЕННЯ ---
+        function saveExpense(event) {
+            event.preventDefault();
+
+            const editId = document.getElementById('edit-id').value;
+            const amount = parseFloat(document.getElementById('input-amount').value);
+            const currency = document.getElementById('input-currency').value;
+            const merchant = document.getElementById('input-merchant').value.trim();
+            const category = document.getElementById('input-category').value;
+            const date = document.getElementById('input-date').value;
+            const source = document.getElementById('entry-source').value;
+
+            if (isNaN(amount) || amount <= 0 || !merchant || !date) {
+                return;
+            }
+
+            if (editId) {
+                // Оновлення існуючого запису
+                const index = expenses.findIndex(e => e.id === editId);
+                if (index !== -1) {
+                    expenses[index] = { ...expenses[index], amount, currency, merchant, category, date };
+                    showToast('Запис оновлено');
+                }
+            } else {
+                // Додавання нового запису
+                const newExpense = {
+                    id: 'exp-' + Date.now(),
+                    amount,
+                    currency,
+                    merchant,
+                    category,
+                    date,
+                    source
+                };
+                expenses.unshift(newExpense);
+                
+                // Перемикаємо період на місяць доданої витрати, щоб користувач одразу її побачив
+                const expenseMonth = date.substring(0, 7);
+                const periodSelect = document.getElementById('period-select');
+                if ([...periodSelect.options].some(opt => opt.value === expenseMonth)) {
+                    periodSelect.value = expenseMonth;
+                }
+
+                showToast(source === 'ai' ? 'Чек AI збережено' : 'Витрату додано');
+            }
+
+            closeModal();
+            renderApp();
+        }
+
+        function deleteCurrentExpense() {
+            const editId = document.getElementById('edit-id').value;
+            if (!editId) return;
+
+            expenses = expenses.filter(e => e.id !== editId);
+            closeModal();
+            renderApp();
+            showToast('Витрату видалено');
+        }
+
+        // --- ДОПОМІЖНІ ФУНКЦІЇ ---
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        function getNoun(number, one, two, five) {
+            let n = Math.abs(number);
+            n %= 100;
+            if (n >= 5 && n <= 20) return five;
+            n %= 10;
+            if (n === 1) return one;
+            if (n >= 2 && n <= 4) return two;
+            return five;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // Ініціалізація при завантаженні
+        window.addEventListener('DOMContentLoaded', () => {
+            renderApp();
+        });
+    </script>
+</body>
+</html>
