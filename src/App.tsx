@@ -7,7 +7,7 @@ import { PeriodSummary } from "./components/PeriodSummary/PeriodSummary";
 import { mockExpenses } from "./mocks/expenses";
 import type { ExpenseType } from "./type/TransactionType";
 import { Footer } from "./components/footer/Footer";
-import { ModalAi } from "./components/ModalAi/ModalAi";
+// import { ModalAi } from "./components/ModalAi/ModalAi";
 import { ModalHand } from "./components/ModalHand/ModalHand";
 
 function App() {
