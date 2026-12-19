@@ -2,6 +2,9 @@
 import { BarChart3 } from "lucide-react";
 
 export const Header = () => {
+  const now = new Date();
+  const month = now.toLocaleDateString("uk-UA", { month: "long" });
+  const periodLabel = `${month[0].toUpperCase()}${month.slice(1)} ${now.getFullYear()}`;
   return (
     <header className="flex items-center justify-between bg-white sticky top-0 z-10">
       <div className="flex items-center gap-2.5">
@@ -23,7 +26,7 @@ export const Header = () => {
       </div>
 
       <div className="flex items-center gap-3">
-        <p className="text-sm">Грудень 2026</p>
+        <p className="text-sm">{periodLabel}</p>
         <button type="button" aria-label="Статистика по місяцях">
           <BarChart3 size={25} strokeWidth={2} />
         </button>
