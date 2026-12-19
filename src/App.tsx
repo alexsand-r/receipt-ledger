@@ -11,7 +11,7 @@ import { Footer } from "./components/footer/Footer";
 import { ModalHand } from "./components/ModalHand/ModalHand";
 
 function App() {
-  const [data, setData] = useState<ExpenseType[]>(mockExpenses);
+  const [data] = useState<ExpenseType[]>(mockExpenses);
   const totalSum = data.reduce((acc, item) => acc + item.sum, 0);
   const [modalVisible, setModalVisible] = useState(false);
 

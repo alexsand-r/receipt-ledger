@@ -1,5 +1,5 @@
 // ModalHand
-import { Info, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { CATEGORY_META } from "../../type/categoryMeta";
 
 interface ModalHandProps {
