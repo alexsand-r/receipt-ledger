@@ -1,5 +1,5 @@
 // ExpenseItem   ---   Fuel, Sparkles
-import { Coffee } from "lucide-react";
+
 import type { ExpenseType } from "../../type/TransactionType";
 import { CATEGORY_META } from "../../type/categoryMeta";
 
