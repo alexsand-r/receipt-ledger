@@ -1,41 +1,93 @@
 // ModalHand
-import { Trash2 } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { CATEGORY_META } from "../../type/categoryMeta";
+import { useState } from "react";
+import type { ExpenseCategoryType } from "../../type/TransactionType";
+import type { NewExpenseInput } from "../../type/NewExpenseInput";
+import { useEffect } from "react";
 
 interface ModalHandProps {
   closeModal: () => void;
+  addProduct: (newExpense: NewExpenseInput) => void;
 }
 
-export const ModalHand = ({ closeModal }: ModalHandProps) => {
+export const ModalHand = ({ closeModal, addProduct }: ModalHandProps) => {
+  const [sum, setSum] = useState<string>("");
+  const [merchant, setMerchant] = useState<string>("");
+  const [category, setCategory] = useState<ExpenseCategoryType>("groceries");
+  const [date, setDate] = useState<string>(
+    () => new Date().toISOString().split("T")[0],
+  );
+
+  const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setDate(event.target.value);
+  };
+
+  const handleCategoryChange = (
+    event: React.ChangeEvent<HTMLSelectElement>,
+  ) => {
+    setCategory(event.target.value as ExpenseCategoryType);
+  };
+
+  const handleSumChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setSum(event.target.value);
+  };
+  const handleMerchantChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    setMerchant(event.target.value);
+  };
+
+  const submitProduct = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const amount = Number(sum.replace(",", ".").trim());
+    const cleanMerchant = merchant.trim();
+
+    if (!Number.isFinite(amount) || amount <= 0 || !cleanMerchant || !date) {
+      return;
+    }
+
+    const newProduct = {
+      id: crypto.randomUUID(),
+      sum: amount,
+      shop: cleanMerchant,
+      category,
+      date,
+    };
+
+    addProduct(newProduct);
+    closeModal();
+  };
+
+  const cleanForm = () => {
+    setSum("");
+    setMerchant("");
+    setCategory("groceries");
+    setDate("");
+  };
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
       <div className="w-full max-w-md bg-white p-5 shadow-xl">
-        <form className="space-y-3.5">
+        <form onSubmit={submitProduct} className="space-y-3.5">
           <div className="flex justify-between items-center">
             <p className="text-base font-bold text-zinc-900">
               Нова витрата вручну
             </p>
             <button
+              type="button"
               onClick={closeModal}
               className="cursor-pointer w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 flex items-center justify-center text-zinc-500"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                data-lucide="x"
-                aria-hidden="true"
-                className="lucide lucide-x w-4 h-4"
-              >
-                <path d="M18 6 6 18"></path>
-                <path d="m6 6 12 12"></path>
-              </svg>
+              <X className="h-4 w-4" />
             </button>
           </div>
           <div className="grid grid-cols-3 gap-2.5">
@@ -44,6 +96,8 @@ export const ModalHand = ({ closeModal }: ModalHandProps) => {
                 Сума витрати
               </label>
               <input
+                value={sum}
+                onChange={handleSumChange}
                 type="number"
                 step="0.01"
                 min="0.01"
@@ -59,6 +113,8 @@ export const ModalHand = ({ closeModal }: ModalHandProps) => {
               Де купували (Магазин / Сервіс)
             </label>
             <input
+              value={merchant}
+              onChange={handleMerchantChange}
               type="text"
               required
               placeholder="Наприклад: Сільпо, АЗС ОККО..."
@@ -71,7 +127,11 @@ export const ModalHand = ({ closeModal }: ModalHandProps) => {
               <label className="mb-1 flex items-center justify-between text-xs font-medium text-zinc-500">
                 <span>Категорія</span>
               </label>
-              <select className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white">
+              <select
+                value={category}
+                onChange={handleCategoryChange}
+                className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white"
+              >
                 {Object.entries(CATEGORY_META).map(([value, { label }]) => (
                   <option key={value} value={value}>
                     {label}
@@ -85,6 +145,8 @@ export const ModalHand = ({ closeModal }: ModalHandProps) => {
                 Дата
               </label>
               <input
+                value={date}
+                onChange={handleDateChange}
                 type="date"
                 required
                 className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white"
@@ -92,10 +154,11 @@ export const ModalHand = ({ closeModal }: ModalHandProps) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 pt-3">
+          <div className="flex items-stretch gap-2 pt-3">
             <button
+              onClick={cleanForm}
               type="button"
-              className="cursor-pointer rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-600 transition-colors hover:bg-red-100"
+              className="cursor-pointer flex items-center justify-center rounded-xl bg-red-50 px-4 text-sm font-medium text-red-600 transition-colors hover:bg-red-100"
             >
               <Trash2 className="h-4 w-4" />
             </button>

@@ -3,14 +3,16 @@ import { ScanLine, Plus } from "lucide-react";
 
 interface FooterProps {
   openModal: () => void;
+  openScanAi: () => void;
 }
 
-export const Footer = ({ openModal }: FooterProps) => {
+export const Footer = ({ openModal, openScanAi }: FooterProps) => {
   return (
     <section className="mb-5">
       <div className="w-full h-0.5 bg-gray-400 mb-4"></div>
       <div className="flex gap-3 justify-center">
         <button
+          onClick={openScanAi}
           type="button"
           className="flex-1 py-3.5 px-4 bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] transition-all text-white rounded-2xl font-medium text-sm flex items-center justify-center gap-2 shadow-sm cursor-pointer"
         >
