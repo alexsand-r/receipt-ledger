@@ -30,4 +30,5 @@ export type ExpenseType = {
   shop: string;
   category: ExpenseCategoryType;
   date: string;
+  source?: "manual" | "ai";
 };

@@ -1,4 +1,5 @@
 // ExpenseItem   ---   Fuel, Sparkles
+import { Sparkles } from "lucide-react";
 
 import type { ExpenseType } from "../../type/TransactionType";
 import { CATEGORY_META } from "../../type/categoryMeta";
@@ -33,9 +34,16 @@ export const ExpenseItem = ({ data }: ExpenseItemProps) => {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     {CATEGORY_META[item.category]?.label ?? item.category}
-                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-500 shrink-0">
-                      Вручну
-                    </span>
+                    {item.source === "ai" ? (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/60 shrink-0">
+                        <Sparkles className="w-2.5 h-2.5" />
+                        Чек AI
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-500 shrink-0">
+                        Вручну
+                      </span>
+                    )}
                   </div>
                   <div className="text-xs text-zinc-400 mt-0.5 flex items-center gap-1.5">
                     <span>{item.shop}</span>
@@ -46,7 +54,7 @@ export const ExpenseItem = ({ data }: ExpenseItemProps) => {
               </div>
 
               <span className="text-sm font-semibold text-zinc-900 tabular-nums whitespace-nowrap">
-                {item.sum} UAH
+                {Number(item.sum).toFixed(2)} UAH
               </span>
             </div>
           );

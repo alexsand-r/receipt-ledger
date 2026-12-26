@@ -7,22 +7,27 @@ import { PeriodSummary } from "./components/PeriodSummary/PeriodSummary";
 import { mockExpenses } from "./mocks/expenses";
 import type { ExpenseType } from "./type/TransactionType";
 import { Footer } from "./components/footer/Footer";
-// import { ModalAi } from "./components/ModalAi/ModalAi";
-import { ModalHand } from "./components/ModalHand/ModalHand";
 import type { NewExpenseInput } from "./type/NewExpenseInput";
 import { ScanReceiptAi } from "./components/ScanReceiptAi/ScanReceiptAi";
+import { ExpenseForm } from "./components/ExpenseForm/ExpenseForm";
 
 function App() {
   const [data, setData] = useState<ExpenseType[]>(mockExpenses);
   const totalSum = data.reduce((acc, item) => acc + item.sum, 0);
   const [modalVisible, setModalVisible] = useState(false);
   const [scanAiVisible, setScanAiVisible] = useState(false);
+  const [isDraft, setIsDraft] = useState(null);
 
   const openModal = () => {
     setModalVisible(true);
   };
-  const closeModal = () => {
+
+  const closeModalManual = () => {
     setModalVisible(false);
+  };
+
+  const closeModalAi = () => {
+    setIsDraft(null);
   };
 
   const openScanAi = () => {
@@ -52,9 +57,19 @@ function App() {
       </main>
 
       <Footer openModal={openModal} openScanAi={openScanAi} />
-      {/* <ModalAi /> */}
       {modalVisible && (
-        <ModalHand closeModal={closeModal} addProduct={addProduct} />
+        <ExpenseForm
+          mode="manual"
+          closeModal={closeModalManual}
+          addProduct={addProduct}
+        />
+      )}
+      {isDraft && (
+        <ExpenseForm
+          mode="ai"
+          closeModal={closeModalAi}
+          addProduct={addProduct}
+        />
       )}
       {scanAiVisible && <ScanReceiptAi closeScanAi={closeScanAi} />}
     </div>
