@@ -8,6 +8,7 @@ import { mockExpenses } from "./mocks/expenses";
 import type { ExpenseType } from "./type/TransactionType";
 import { Footer } from "./components/footer/Footer";
 import type { NewExpenseInput } from "./type/NewExpenseInput";
+import type { AiDraft } from "./type/AiDraft";
 import { ScanReceiptAi } from "./components/ScanReceiptAi/ScanReceiptAi";
 import { ExpenseForm } from "./components/ExpenseForm/ExpenseForm";
 
@@ -16,7 +17,7 @@ function App() {
   const totalSum = data.reduce((acc, item) => acc + item.sum, 0);
   const [modalVisible, setModalVisible] = useState(false);
   const [scanAiVisible, setScanAiVisible] = useState(false);
-  const [isDraft, setIsDraft] = useState(null);
+  const [isDraft, setIsDraft] = useState<AiDraft | null>(null);
 
   const openModal = () => {
     setModalVisible(true);
@@ -40,7 +41,6 @@ function App() {
 
   const addProduct = (newExpense: NewExpenseInput) => {
     const expense: ExpenseType = {
-      id: crypto.randomUUID(),
       ...newExpense,
     };
 

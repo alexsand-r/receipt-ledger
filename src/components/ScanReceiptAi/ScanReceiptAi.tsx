@@ -1,6 +1,6 @@
 // ScanReceiptAi
 import { Camera, Image, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Spinner } from "../Spinner/Spinner";
 import type { ChangeEvent } from "react";
 
@@ -10,23 +10,38 @@ interface ScanReceiptAiProps {
 
 export const ScanReceiptAi = ({ closeScanAi }: ScanReceiptAiProps) => {
   const [isScanning, setIsScanning] = useState(false);
-
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (isScanning) {
-      return;
-    }
-  };
+  const isMountedRef = useRef(true);
 
   useEffect(() => {
+    isMountedRef.current = true;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
+      isMountedRef.current = false;
       document.body.style.overflow = previousOverflow;
     };
   }, []);
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file || isScanning) return;
+
+    setIsScanning(true);
+    try {
+      // TODO: замінити на реальний виклик AI-сканування з передачею `file`
+      await Promise.resolve(file);
+    } catch {
+      // Обробка помилки сканування (залишаємо екран сканера доступним)
+    } finally {
+      if (isMountedRef.current) {
+        setIsScanning(false);
+      }
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3">
       <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
@@ -42,13 +57,13 @@ export const ScanReceiptAi = ({ closeScanAi }: ScanReceiptAiProps) => {
               <X className="h-4 w-4" />
             </button>
           </div>
+
           {isScanning ? (
-            <div className="flex justify-center items-center min-h-60">
+            <div className="flex min-h-60 items-center justify-center">
               <Spinner />
             </div>
           ) : (
             <>
-              {/* Основний сценарій: одразу камера */}
               <label
                 htmlFor="receipt-camera-input"
                 className="block cursor-pointer rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50/50 p-6 text-center transition-colors hover:border-zinc-900 active:border-zinc-900"
@@ -58,6 +73,7 @@ export const ScanReceiptAi = ({ closeScanAi }: ScanReceiptAiProps) => {
                   id="receipt-camera-input"
                   accept="image/*"
                   capture="environment"
+                  onChange={handleFileChange}
                   className="hidden"
                 />
                 <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-200 bg-white text-zinc-800 shadow-sm">
@@ -71,7 +87,6 @@ export const ScanReceiptAi = ({ closeScanAi }: ScanReceiptAiProps) => {
                 </div>
               </label>
 
-              {/* Запасний сценарій: галерея або скріншот */}
               <label
                 htmlFor="receipt-gallery-input"
                 className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-800 transition-colors hover:bg-zinc-50 active:bg-zinc-100"
@@ -80,6 +95,7 @@ export const ScanReceiptAi = ({ closeScanAi }: ScanReceiptAiProps) => {
                   type="file"
                   id="receipt-gallery-input"
                   accept="image/*"
+                  onChange={handleFileChange}
                   className="hidden"
                 />
                 <Image className="h-4 w-4 text-zinc-600" />

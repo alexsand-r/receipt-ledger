@@ -18,7 +18,7 @@ export const PeriodSummary = ({ totalSum, data }: PeriodSummary) => {
         <span className="text-lg font-semibold text-zinc-400">UAH</span>
       </div>
       <div className="text-xs text-zinc-500 mt-1 flex items-center gap-1.5">
-        <span>Записів - {uniqueCategoriesCount}</span>
+        <span>Категорій - {uniqueCategoriesCount}</span>
       </div>
     </section>
   );
