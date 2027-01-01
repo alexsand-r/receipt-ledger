@@ -6,3 +6,5 @@ git status
 git add .
 git commit -m "feat: короткий опис змін"
 git push
+
+npm run build
