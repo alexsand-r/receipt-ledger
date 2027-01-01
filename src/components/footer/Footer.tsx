@@ -8,7 +8,7 @@ interface FooterProps {
 
 export const Footer = ({ openModal, openScanAi }: FooterProps) => {
   return (
-    <section className="mb-5">
+    <section className="mb-2">
       <div className="w-full h-0.5 bg-gray-400 mb-4"></div>
       <div className="flex gap-3 justify-center">
         <button

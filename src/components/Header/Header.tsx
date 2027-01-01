@@ -14,9 +14,9 @@ export const Header = () => {
       <div className="flex items-center gap-2.5">
         <button
           title="Вийти з акаунту"
-          className="w-9 h-9 rounded-full bg-white hover:bg-zinc-200 transition-colors flex items-center justify-center text-xs font-bold text-zinc-800"
+          className="w-9 h-9 rounded-full bg-white hover:bg-zinc-200 transition-colors flex items-center justify-center text-base font-bold text-zinc-800"
         >
-          ОМ
+          О
         </button>
         <div>
           <div className="text-xs text-zinc-400 font-medium">

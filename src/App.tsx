@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { Header } from "./components/Header/Header";
 import { Footer } from "./components/footer/Footer";
@@ -7,6 +7,8 @@ import { ScanReceiptAi } from "./components/ScanReceiptAi/ScanReceiptAi";
 import { ExpenseForm } from "./components/ExpenseForm/ExpenseForm";
 import { HomePage } from "./components/HomePage/HomePage";
 import { StatsYearsPage } from "./components/StatsYearsPage/StatsYearsPage";
+import { StatsMonthsPage } from "./components/StatsMonthsPage/StatsMonthsPage";
+import { StatsMonthExpensesPage } from "./components/StatsMonthExpensesPage/StatsMonthExpensesPage";
 import { mockExpenses } from "./mocks/expenses";
 import type { ExpenseType } from "./type/TransactionType";
 import type { NewExpenseInput } from "./type/NewExpenseInput";
@@ -17,8 +19,11 @@ function App() {
   const [modalVisible, setModalVisible] = useState(false);
   const [scanAiVisible, setScanAiVisible] = useState(false);
   const [isDraft, setIsDraft] = useState<AiDraft | null>(null);
-  const now = new Date();
 
+  const { pathname } = useLocation();
+  const isHomePage = pathname === "/";
+
+  const now = new Date();
   const currentYearMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 
   const openModal = () => setModalVisible(true);
@@ -60,10 +65,18 @@ function App() {
             }
           />
           <Route path="/stats" element={<StatsYearsPage data={data} />} />
+          <Route
+            path="/stats/:year"
+            element={<StatsMonthsPage data={data} />}
+          />
+          <Route
+            path="/stats/:year/:month"
+            element={<StatsMonthExpensesPage data={data} />}
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
 
-        <Footer openModal={openModal} openScanAi={openScanAi} />
+        {isHomePage && <Footer openModal={openModal} openScanAi={openScanAi} />}
       </div>
 
       {modalVisible && (
